@@ -1,0 +1,109 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Login — Cafeteria Portal</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .login-container{min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--surface); padding:20px}
+    .login-box{background:var(--card); border-radius:16px; box-shadow:var(--shadow-lg); padding:48px; max-width:420px; width:100%; border:1px solid var(--border)}
+    .login-header{text-align:center; margin-bottom:40px}
+    .login-logo{width:80px; height:80px; border-radius:20px; background:linear-gradient(135deg, var(--accent), #3b82f6); color:white; display:flex; align-items:center; justify-content:center; font-size:40px; margin:0 auto 20px; box-shadow:var(--shadow-lg)}
+    .login-logo::before{content:'🍽️'}
+    .login-title{font-size:28px; font-weight:700; margin-bottom:8px; color:var(--text)}
+    .login-subtitle{color:var(--muted); font-size:14px}
+    .form-group{margin-bottom:24px}
+    .form-group label{display:block; margin-bottom:8px; font-weight:600; color:var(--text); font-size:14px}
+    .form-group .input{width:100%; padding:12px 16px; font-size:15px}
+    .login-btn{width:100%; padding:14px; font-size:16px; margin-top:8px}
+    .demo-hint{margin-top:28px; padding:16px; background:var(--soft); border-radius:10px; font-size:13px; color:var(--muted); border:1px solid var(--border)}
+    .demo-hint strong{color:var(--text); display:block; margin-bottom:8px; font-size:14px}
+    .demo-credentials{display:grid; gap:6px; margin-top:8px; font-size:12px}
+    .demo-credentials div{display:flex; align-items:center; gap:8px}
+    .demo-credentials code{background:var(--card); padding:4px 8px; border-radius:4px; border:1px solid var(--border); font-family:monospace}
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <div class="login-header">
+        <div class="login-logo"></div>
+        <h1 class="login-title">Trizabel Restaurant</h1>
+        <p class="login-subtitle">Africa Nazarene University</p>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="userId">User ID</label>
+          <input type="text" id="userId" class="input" placeholder="Enter your user ID" required autocomplete="username">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" class="input" placeholder="Enter your password" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="login-btn primary">Login</button>
+      </form>
+
+      <div class="demo-hint">
+        <strong>Demo Credentials</strong>
+        <div class="demo-credentials">
+          <div><span>Admin:</span> <code>admin</code> + any password</div>
+          <div><span>Staff:</span> <code>staff</code> + any password</div>
+          <div><span>Student:</span> <code>any number</code> + any password</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const userIdInput = document.getElementById('userId');
+    const passwordInput = document.getElementById('password');
+
+    // Form submission
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const userId = userIdInput.value.trim().toLowerCase();
+      const password = passwordInput.value.trim();
+
+      if(!userId || !password){
+        alert('⚠️ Please enter both User ID and Password');
+        return;
+      }
+
+      let role = null;
+      let redirectUrl = null;
+
+      // Check role based on userId
+      if(userId === 'admin'){
+        role = 'admin';
+        redirectUrl = 'index.html';
+      } else if(userId === 'staff'){
+        role = 'staff';
+        redirectUrl = 'bookings.html';
+      } else if(/^\d+$/.test(userId)){
+        // If userId contains only numbers, it's a student
+        role = 'student';
+        redirectUrl = 'student.html';
+      } else {
+        alert('⚠️ Invalid credentials. Please check the demo credentials below.');
+        return;
+      }
+
+      // Store user info in sessionStorage (tab-specific, not shared across tabs)
+      sessionStorage.setItem('current_user', JSON.stringify({
+        id: userId,
+        role: role,
+        loginTime: new Date().toISOString()
+      }));
+
+      // Redirect to appropriate portal
+      window.location.href = redirectUrl;
+    });
+  </script>
+</body>
+</html>

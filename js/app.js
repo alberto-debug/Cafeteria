@@ -139,14 +139,14 @@ function seedDemo(){
   
   // create sample menu items for each date
   const sampleItems = [
-    {name:'Chicken Biryani', description:'Fragrant basmati rice with tender chicken', price:120},
-    {name:'Vegetable Curry', description:'Fresh seasonal vegetables in rich gravy', price:80},
-    {name:'Fish Fry', description:'Crispy spiced local fish', price:140},
-    {name:'Paneer Tikka', description:'Grilled cottage cheese with spices', price:110},
-    {name:'Dal Makhani', description:'Creamy black lentils', price:90},
-    {name:'Chicken Tikka Masala', description:'Tender chicken in tomato cream sauce', price:130},
-    {name:'Mixed Veg Fried Rice', description:'Colorful stir-fried rice', price:85},
-    {name:'Mutton Rogan Josh', description:'Aromatic lamb curry', price:160}
+    {name:'Chicken Biryani', description:'Fragrant basmati rice with tender chicken', price:300},
+    {name:'Vegetable Curry', description:'Fresh seasonal vegetables in rich gravy', price:200},
+    {name:'Fish Fry', description:'Crispy spiced local fish', price:350},
+    {name:'Paneer Tikka', description:'Grilled cottage cheese with spices', price:280},
+    {name:'Dal Makhani', description:'Creamy black lentils', price:220},
+    {name:'Chicken Tikka Masala', description:'Tender chicken in tomato cream sauce', price:320},
+    {name:'Mixed Veg Fried Rice', description:'Colorful stir-fried rice', price:210},
+    {name:'Mutton Rogan Josh', description:'Aromatic lamb curry', price:400}
   ];
   
   dates.forEach(d=>{ 
@@ -215,7 +215,7 @@ function kpiForDate(date){
 }
 
 // Utility: format currency
-function fmtCurrency(n){ return 'Rs '+Number(n).toFixed(2); }
+function fmtCurrency(n){ return 'KES '+Number(n).toFixed(2); }
 
 // Simple event listener to allow pages to respond to localStorage changes.
 window.addEventListener('storage', (e)=>{

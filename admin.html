@@ -12,8 +12,8 @@
       <div class="brand">
         <div class="logo"></div>
         <div>
-          <h1>Cafeteria Booking Portal</h1>
-          <div class="small">Menu management</div>
+          <h1>Trizabel Restaurant</h1>
+          <div class="small">Menu management & configuration</div>
         </div>
       </div>
       <div class="actions">
@@ -31,7 +31,7 @@
           <a href="reports.html">📈 Analytics</a>
         </nav>
         <div class="footer">
-          <div class="small">© 2025 ANU Cafeteria</div>
+          <div class="small">© 2025 Africa Nazarene University</div>
           <div class="small">Version 1.0.0</div>
         </div>
       </aside>
@@ -65,6 +65,12 @@
   </div>
 
   <script type="module">
+    // Authentication check
+    const currentUser = JSON.parse(sessionStorage.getItem('current_user') || 'null');
+    if(!currentUser || (currentUser.role !== 'admin' && currentUser.role !== 'staff')){
+      window.location.href = 'login.html';
+    }
+
     import App from './js/app.js';
     const dateInput = document.getElementById('menuDate');
     const nameInput = document.getElementById('menuName');

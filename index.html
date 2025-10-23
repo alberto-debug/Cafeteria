@@ -12,7 +12,7 @@
       <div class="brand">
         <div class="logo"></div>
         <div>
-          <h1>Cafeteria Booking Portal</h1>
+          <h1>Trizabel Restaurant</h1>
           <div class="small">Real-time dashboard & analytics</div>
         </div>
       </div>
@@ -31,7 +31,7 @@
           <a href="reports.html">📈 Analytics</a>
         </nav>
         <div class="footer">
-          <div class="small">© 2025 ANU Cafeteria</div>
+          <div class="small">© 2025 Africa Nazarene University</div>
           <div class="small">Version 1.0.0</div>
         </div>
       </aside>
@@ -108,6 +108,12 @@
 
   <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
   <script type="module">
+    // Authentication check
+    const currentUser = JSON.parse(sessionStorage.getItem('current_user') || 'null');
+    if(!currentUser || currentUser.role !== 'admin'){
+      window.location.href = 'login.html';
+    }
+
     import App from './js/app.js';
     const kBookings = document.getElementById('kpiBookings');
     const kConsumed = document.getElementById('kpiConsumed');

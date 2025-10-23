@@ -21,8 +21,8 @@
       <div class="brand">
         <div class="logo"></div>
         <div>
-          <h1>Student Portal</h1>
-          <div class="small">ANU Cafeteria Booking</div>
+          <h1>Trizabel Restaurant</h1>
+          <div class="small">Student booking system</div>
         </div>
       </div>
       <div class="actions">
@@ -69,6 +69,12 @@
   </div>
 
   <script type="module">
+    // Authentication check
+    const currentUser = JSON.parse(sessionStorage.getItem('current_user') || 'null');
+    if(!currentUser || currentUser.role !== 'student'){
+      window.location.href = 'login.html';
+    }
+
     import App from './js/app.js';
 
     const menuArea = document.getElementById('menuArea');

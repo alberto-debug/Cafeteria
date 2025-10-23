@@ -1,6 +1,6 @@
-# Cafeteria Booking & Menu Management System
+# Trizabel Restaurant - Booking & Menu Management System
 
-A modern, professional web-based cafeteria management system for ANU with real-time menu management, student booking portal, staff dashboard, and comprehensive analytics.
+A modern, professional web-based restaurant management system for Africa Nazarene University with real-time menu management, student booking portal, staff dashboard, and comprehensive analytics.
 
 ## ✨ Features
 
@@ -46,7 +46,8 @@ A modern, professional web-based cafeteria management system for ANU with real-t
 ## 📁 Project Structure
 
 ```
-├── index.html          # Dashboard (home page)
+├── login.html          # Login page (entry point)
+├── index.html          # Dashboard (Admin)
 ├── admin.html          # Menu management portal
 ├── student.html        # Student booking interface
 ├── bookings.html       # Staff bookings management
@@ -61,7 +62,7 @@ A modern, professional web-based cafeteria management system for ANU with real-t
 ## 🚀 How to Run
 
 ### Option 1: Direct File Opening
-Simply open any HTML file in a modern browser (Chrome, Edge, Firefox, Safari).
+Simply open `login.html` in a modern browser (Chrome, Edge, Firefox, Safari).
 
 ### Option 2: Local Server (Recommended)
 For better ES module support and to avoid CORS issues:
@@ -72,10 +73,11 @@ python3 -m http.server 8000
 ```
 
 Then visit:
-- http://localhost:8000/index.html (Dashboard)
+- **http://localhost:8000/login.html** (Start here - Login Page)
+- http://localhost:8000/index.html (Dashboard - Admin)
 - http://localhost:8000/admin.html (Menu Management)
 - http://localhost:8000/student.html (Student Portal)
-- http://localhost:8000/bookings.html (Bookings)
+- http://localhost:8000/bookings.html (Bookings - Staff)
 - http://localhost:8000/reports.html (Analytics)
 
 ## 🎲 Demo Data
@@ -101,32 +103,33 @@ Currently uses **localStorage** to simulate a backend:
 
 ## 🔄 User Workflows
 
+### Login
+1. Open `login.html`
+2. Select your role (Student/Admin/Staff)
+3. Enter any User ID and Password (demo mode - no validation)
+4. Click Login to access your portal
+
 ### Admin Workflow
-1. Open `admin.html`
-2. Select a date and add menu items
-3. Edit or delete items as needed
-4. Changes reflect immediately across all pages
+1. Login as Admin → Redirects to Dashboard
+2. Navigate to Menu Management
+3. Select a date and add menu items
+4. Edit or delete items as needed
+5. View analytics and reports
 
 ### Student Workflow
-1. Open `student.html`
+1. Login as Student → Redirects to Student Portal
 2. View today's menu
 3. Enter Student ID and Name
 4. Select menu item and book
 5. Receive booking code for pickup
+6. View "My Bookings" history
 
 ### Staff Workflow
-1. Open `bookings.html`
+1. Login as Staff → Redirects to Bookings page
 2. View today's bookings in real-time
 3. Validate booking codes at pickup
 4. Mark bookings as served or cancelled
 5. Track fulfillment rates
-
-### Analytics Workflow
-1. Open `reports.html`
-2. View booking trends over time
-3. Analyze top menu items
-4. Track fulfillment percentages
-5. Make data-driven menu decisions
 
 ## 🔮 Future Enhancements
 
@@ -150,7 +153,7 @@ Currently uses **localStorage** to simulate a backend:
 
 ## 📝 License
 
-© 2025 ANU Cafeteria — Educational prototype
+© 2025 Africa Nazarene University — Educational prototype
 
 ## 🤝 Support
 
