@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Menu Management — Cafeteria Portal</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Cafeteria Booking Portal</h1>
+          <div class="small">Menu management</div>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="small" style="margin-right:12px">👤 Admin User</span>
+        <button class="ghost">Settings</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <nav>
+          <a href="index.html">📊 Dashboard</a>
+          <a href="admin.html" class="active">🍽️ Menu Management</a>
+          <a href="bookings.html">📋 Bookings</a>
+          <a href="reports.html">📈 Analytics</a>
+        </nav>
+        <div class="footer">
+          <div class="small">© 2025 ANU Cafeteria</div>
+          <div class="small">Version 1.0.0</div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="page-header">
+          <h2>Menu Management</h2>
+          <div class="subtitle">Create and update daily menu items in real-time</div>
+        </div>
+
+        <div class="card">
+          <h3>Add New Menu Item</h3>
+          <div class="row">
+            <input id="menuDate" type="date" class="input" style="flex:0 0 180px" />
+            <input id="menuName" placeholder="Item name (e.g. Chicken Biryani)" class="input" />
+            <input id="menuDesc" placeholder="Description" class="input" />
+            <input id="menuPrice" placeholder="Price (Rs)" class="input" type="number" style="flex:0 0 120px" />
+            <button id="addMenuBtn" class="primary">Add Item</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
+            <h3 style="margin:0">Menu Items for <span id="selectedDate"></span></h3>
+            <button class="ghost" onclick="document.getElementById('menuDate').valueAsDate = new Date(); document.getElementById('menuDate').dispatchEvent(new Event('change'))">Today</button>
+          </div>
+          <div id="menuList"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import App from './js/app.js';
+    const dateInput = document.getElementById('menuDate');
+    const nameInput = document.getElementById('menuName');
+    const descInput = document.getElementById('menuDesc');
+    const priceInput = document.getElementById('menuPrice');
+    const addBtn = document.getElementById('addMenuBtn');
+    const menuList = document.getElementById('menuList');
+    const selectedDate = document.getElementById('selectedDate');
+
+    const today = new Date().toISOString().slice(0,10);
+    dateInput.value = today;
+
+    function renderMenus(){
+      const d = dateInput.value;
+      selectedDate.textContent = d;
+      const data = App.loadData();
+      const arr = data.menus[d] || [];
+      menuList.innerHTML = '';
+      if(arr.length===0) {
+        menuList.innerHTML = '<div class="empty-state"><div class="small">No menu items for this date. Add items using the form above.</div></div>';
+        return;
+      }
+      arr.forEach(it=>{
+        const el = document.createElement('div'); el.className='menu-item';
+        el.innerHTML = `<div class="info">
+          <div class="title">${it.name}</div>
+          <div class="small">${it.description||'No description'}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:16px">
+          <div style="font-weight:600">${App.fmtCurrency(it.price)}</div>
+          <div class="actions">
+            <button class="ghost" data-id="${it.id}">✏️ Edit</button>
+            <button class="ghost" data-del="${it.id}" style="color:var(--danger)">🗑️ Delete</button>
+          </div>
+        </div>`;
+        menuList.appendChild(el);
+      });
+    }
+
+    addBtn.addEventListener('click', ()=>{
+      const d = dateInput.value;
+      if(!d) return alert('Select a date');
+      const name = nameInput.value.trim();
+      const description = descInput.value.trim();
+      const price = parseFloat(priceInput.value)||0;
+      if(!name) return alert('Enter item name');
+      if(price<=0) return alert('Enter valid price');
+      App.addMenuItem(d, {name, description, price});
+      nameInput.value = ''; descInput.value = ''; priceInput.value='';
+      renderMenus();
+    });
+
+    menuList.addEventListener('click', (e)=>{
+      const id = e.target.getAttribute('data-id');
+      const del = e.target.getAttribute('data-del');
+      const d = dateInput.value;
+      if(id){
+        const newName = prompt('New name:');
+        if(newName) {
+          App.updateMenuItem(d, id, {name:newName});
+          renderMenus();
+        }
+      }
+      if(del){
+        if(confirm('⚠️ Delete this menu item?')){ 
+          App.deleteMenuItem(d, del); 
+          renderMenus(); 
+        }
+      }
+    });
+
+    dateInput.addEventListener('change', renderMenus);
+    window.addEventListener('cafeteria:changed', renderMenus);
+    renderMenus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Student Portal — Cafeteria</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .student-app{width:100%; min-height:100vh; display:flex; flex-direction:column; background:var(--surface)}
+    .student-topbar{height:72px; display:flex; align-items:center; justify-content:space-between; padding:0 32px; background:var(--card); border-bottom:1px solid var(--border); box-shadow:var(--shadow)}
+    .student-content{flex:1; padding:32px; max-width:900px; margin:0 auto; width:100%}
+    @media (max-width:768px){
+      .student-content{padding:16px}
+      .student-topbar{padding:0 16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="student-app">
+    <div class="student-topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Student Portal</h1>
+          <div class="small">ANU Cafeteria Booking</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="ghost" onclick="window.location.href='student.html'">🏠 Home</button>
+        <button class="ghost" id="myBookingsBtn">📋 My Bookings</button>
+      </div>
+    </div>
+
+    <main class="student-content">
+      <div class="page-header">
+        <h2>Today's Menu</h2>
+        <div class="subtitle">Browse available meals and place your order</div>
+      </div>
+
+      <div class="card">
+        <h3>🍽️ Available Menu Items</h3>
+        <div id="menuArea"></div>
+      </div>
+
+      <div class="card">
+        <h3>📝 Place Your Order</h3>
+        <div class="row wrap">
+          <input id="studentId" class="input" placeholder="Student ID (e.g. S1001)" style="flex:0 0 200px" />
+          <input id="studentName" class="input" placeholder="Full Name" />
+        </div>
+        <div class="row wrap" style="align-items:flex-end; margin-top:16px">
+          <div class="col">
+            <label class="small" style="display:block; margin-bottom:6px; font-weight:600">Select Menu Item</label>
+            <select id="selectMenu" class="input"></select>
+          </div>
+          <button id="bookBtn" class="primary" style="flex:0 0 auto">🛒 Book Now</button>
+        </div>
+        <div id="bookingResult" style="margin-top:16px"></div>
+      </div>
+
+      <div id="myBookingsSection" style="display:none">
+        <div class="card">
+          <h3>📋 My Recent Bookings</h3>
+          <div id="myBookingsList"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script type="module">
+    import App from './js/app.js';
+
+    const menuArea = document.getElementById('menuArea');
+    const selectMenu = document.getElementById('selectMenu');
+    const studentId = document.getElementById('studentId');
+    const studentName = document.getElementById('studentName');
+    const bookBtn = document.getElementById('bookBtn');
+    const bookingResult = document.getElementById('bookingResult');
+    const myBookingsBtn = document.getElementById('myBookingsBtn');
+    const myBookingsSection = document.getElementById('myBookingsSection');
+    const myBookingsList = document.getElementById('myBookingsList');
+
+    const today = new Date().toISOString().slice(0,10);
+
+    function renderTodayMenu(){
+      const data = App.loadData();
+      const arr = data.menus[today] || [];
+      menuArea.innerHTML=''; selectMenu.innerHTML='';
+      if(arr.length===0){ 
+        menuArea.innerHTML='<div class="empty-state"><div class="small">No menu available for today. Please check back later.</div></div>'; 
+        selectMenu.innerHTML='<option value="">No items available</option>'; 
+        return; 
+      }
+      arr.forEach(it=>{
+        const el = document.createElement('div'); el.className='menu-item';
+        el.innerHTML = `<div class="info">
+          <div class="title">${it.name}</div>
+          <div class="small">${it.description||'No description'}</div>
+        </div>
+        <div style="font-weight:600; font-size:16px; color:var(--accent)">${App.fmtCurrency(it.price)}</div>`;
+        menuArea.appendChild(el);
+        const opt = document.createElement('option'); opt.value = it.id; opt.textContent = `${it.name} — ${App.fmtCurrency(it.price)}`;
+        selectMenu.appendChild(opt);
+      });
+    }
+
+    bookBtn.addEventListener('click', ()=>{
+      const sid = studentId.value.trim(); 
+      const sname = studentName.value.trim(); 
+      const menuId = selectMenu.value;
+      if(!sid||!sname) return alert('⚠️ Please enter your Student ID and Full Name');
+      if(!menuId) return alert('⚠️ Please select a menu item');
+      const booking = App.addBooking({studentId: sid, studentName: sname, date: today, menuId});
+      bookingResult.innerHTML = `<div class="card" style="background:var(--success-light); border-color:var(--success)">
+        <div style="font-weight:600; margin-bottom:8px">✅ Booking Confirmed!</div>
+        <div class="small">Your booking code: <strong style="font-size:18px; color:var(--success); letter-spacing:2px">${booking.code}</strong></div>
+        <div class="small" style="margin-top:8px">📱 Save this code! Show it at the cafeteria to collect your meal.</div>
+      </div>`;
+      // Store student ID for "My Bookings"
+      localStorage.setItem('current_student_id', sid);
+    });
+
+    myBookingsBtn.addEventListener('click', ()=>{
+      const sid = localStorage.getItem('current_student_id') || studentId.value.trim();
+      if(!sid) return alert('⚠️ Please enter your Student ID first or make a booking');
+      
+      const data = App.loadData();
+      const myBookings = data.bookings.filter(b => b.studentId === sid).slice(-10).reverse();
+      
+      if(myBookings.length === 0){
+        myBookingsList.innerHTML = '<div class="empty-state"><div class="small">No bookings found for this Student ID.</div></div>';
+      } else {
+        const wrap = document.createElement('div'); wrap.className='table-container';
+        const tbl = document.createElement('table'); tbl.className='table';
+        const thead = document.createElement('thead');
+        const hdr = document.createElement('tr'); hdr.innerHTML='<th>Date</th><th>Menu Item</th><th>Code</th><th>Status</th>';
+        thead.appendChild(hdr);
+        tbl.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        
+        for(const b of myBookings){
+          const tr = document.createElement('tr');
+          const itemName = (function(){ 
+            for(const d in data.menus){ 
+              const mi = data.menus[d].find(m=>m.id===b.menuId); 
+              if(mi) return mi.name;
+            } 
+            return '(deleted)'; 
+          })();
+          let statusBadge = 'info';
+          if(b.status==='consumed') statusBadge='success';
+          else if(b.status==='cancelled') statusBadge='danger';
+          else if(b.status==='confirmed') statusBadge='warning';
+          
+          tr.innerHTML = `<td class="small">${b.date}</td><td>${itemName}</td><td><strong style="letter-spacing:1px">${b.code}</strong></td><td><span class="badge ${statusBadge}">${b.status}</span></td>`;
+          tbody.appendChild(tr);
+        }
+        tbl.appendChild(tbody);
+        wrap.appendChild(tbl);
+        myBookingsList.innerHTML='';
+        myBookingsList.appendChild(wrap);
+      }
+      
+      myBookingsSection.style.display = 'block';
+      myBookingsSection.scrollIntoView({behavior: 'smooth'});
+    });
+
+    window.addEventListener('cafeteria:changed', renderTodayMenu);
+    renderTodayMenu();
+  </script>
+</body>
+</html>

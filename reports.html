@@ -1,0 +1,167 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Analytics & Reports — Cafeteria Portal</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Cafeteria Booking Portal</h1>
+          <div class="small">Analytics & reports</div>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="small" style="margin-right:12px">👤 Admin User</span>
+        <button class="ghost">Export Data</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <nav>
+          <a href="index.html">📊 Dashboard</a>
+          <a href="admin.html">🍽️ Menu Management</a>
+          <a href="bookings.html">📋 Bookings</a>
+          <a href="reports.html" class="active">📈 Analytics</a>
+        </nav>
+        <div class="footer">
+          <div class="small">© 2025 ANU Cafeteria</div>
+          <div class="small">Version 1.0.0</div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="page-header">
+          <h2>Analytics & Reports</h2>
+          <div class="subtitle">Monitor booking trends and optimize food planning</div>
+        </div>
+
+        <div class="card">
+          <h3>📊 Booking Trends Over Time</h3>
+          <div id="chartLine" class="chart-container"></div>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <div class="card">
+              <h3>🏆 Top Menu Items</h3>
+              <div id="chartBar" class="chart-container" style="min-height:320px"></div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card">
+              <h3>📋 Bookings Summary</h3>
+              <div id="byDateArea"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🍽️ Popular Items Detail</h3>
+          <div id="topArea"></div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <script type="module">
+    import App from './js/app.js';
+    const byDateArea = document.getElementById('byDateArea');
+    const topArea = document.getElementById('topArea');
+    let lineChart, barChart;
+
+    function renderReports(){
+      const r = App.aggregateReports();
+      byDateArea.innerHTML=''; topArea.innerHTML='';
+      
+      // Table for date-wise data
+      const dates = Object.keys(r.byDate).sort();
+      if(dates.length === 0){
+        byDateArea.innerHTML='<div class="empty-state"><div class="small">No booking data available yet.</div></div>';
+      } else {
+        const wrap = document.createElement('div'); wrap.className='table-container';
+        const tbl = document.createElement('table'); tbl.className='table';
+        const thead = document.createElement('thead');
+        const hdr = document.createElement('tr'); hdr.innerHTML='<th>Date</th><th>Booked</th><th>Consumed</th><th>Fulfillment</th>';
+        thead.appendChild(hdr);
+        tbl.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        for(const d of dates){
+          const row = r.byDate[d];
+          const fulfillment = row.booked > 0 ? Math.round((row.consumed/row.booked)*100) : 0;
+          const tr = document.createElement('tr'); 
+          tr.innerHTML=`<td>${d}</td><td>${row.booked}</td><td>${row.consumed}</td><td><span class="badge ${fulfillment > 80 ? 'success' : 'warning'}">${fulfillment}%</span></td>`;
+          tbody.appendChild(tr);
+        }
+        tbl.appendChild(tbody);
+        wrap.appendChild(tbl);
+        byDateArea.appendChild(wrap);
+      }
+
+      // Top items list
+      if(r.top.length===0) {
+        topArea.innerHTML='<div class="empty-state"><div class="small">No bookings yet.</div></div>';
+      } else {
+        r.top.slice(0,10).forEach((it,idx)=>{
+          const el = document.createElement('div'); el.className='menu-item';
+          el.innerHTML = `<div class="info">
+            <div class="title">#${idx+1} ${it.name||'(Unknown item)'}</div>
+            <div class="small">Total bookings</div>
+          </div>
+          <div style="font-weight:700; font-size:20px; color:var(--accent)">${it.count}</div>`;
+          topArea.appendChild(el);
+        });
+      }
+
+      // Charts
+      const c = App.chartData();
+      
+      // Line chart
+      const lineOptions = {
+        series: [{name: 'Booked', data: c.bookedSeries}, {name: 'Consumed', data: c.consumedSeries}],
+        chart: {type: 'area', height: 320, toolbar: {show: false}, fontFamily: 'Inter, sans-serif'},
+        colors: ['#2563eb', '#10b981'],
+        dataLabels: {enabled: false},
+        stroke: {curve: 'smooth', width: 3},
+        fill: {type: 'gradient', gradient: {opacityFrom: 0.5, opacityTo: 0.1}},
+        xaxis: {categories: c.labels, labels: {style: {colors: '#64748b', fontSize: '12px'}}},
+        yaxis: {labels: {style: {colors: '#64748b', fontSize: '12px'}}},
+        grid: {borderColor: '#e2e8f0'},
+        legend: {position: 'top', horizontalAlign: 'right', labels: {colors: '#0f172a'}},
+        tooltip: {theme: 'light'}
+      };
+      if(lineChart) lineChart.destroy();
+      lineChart = new ApexCharts(document.querySelector("#chartLine"), lineOptions);
+      lineChart.render();
+
+      // Bar chart
+      const barOptions = {
+        series: [{name: 'Bookings', data: c.topCounts.slice(0,8)}],
+        chart: {type: 'bar', height: 300, toolbar: {show: false}, fontFamily: 'Inter, sans-serif'},
+        colors: ['#2563eb'],
+        plotOptions: {bar: {borderRadius: 8, horizontal: true}},
+        dataLabels: {enabled: false},
+        xaxis: {categories: c.topLabels.slice(0,8), labels: {style: {colors: '#64748b', fontSize: '12px'}}},
+        yaxis: {labels: {style: {colors: '#64748b', fontSize: '12px'}}},
+        grid: {borderColor: '#e2e8f0'},
+        tooltip: {theme: 'light'}
+      };
+      if(barChart) barChart.destroy();
+      barChart = new ApexCharts(document.querySelector("#chartBar"), barOptions);
+      barChart.render();
+    }
+
+    window.addEventListener('cafeteria:changed', renderReports);
+    renderReports();
+  </script>
+</body>
+</html>

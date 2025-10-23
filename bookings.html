@@ -1,0 +1,145 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bookings Management — Cafeteria Portal</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Cafeteria Booking Portal</h1>
+          <div class="small">Bookings management</div>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="small" style="margin-right:12px">👤 Staff User</span>
+        <button class="ghost">Settings</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <nav>
+          <a href="index.html">📊 Dashboard</a>
+          <a href="admin.html">🍽️ Menu Management</a>
+          <a href="bookings.html" class="active">📋 Bookings</a>
+          <a href="reports.html">📈 Analytics</a>
+        </nav>
+        <div class="footer">
+          <div class="small">© 2025 ANU Cafeteria</div>
+          <div class="small">Version 1.0.0</div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="page-header">
+          <h2>Bookings Management</h2>
+          <div class="subtitle">Monitor and manage today's meal bookings</div>
+        </div>
+
+        <div class="card">
+          <h3>Today's Bookings</h3>
+          <div id="bookingsArea"></div>
+        </div>
+
+        <div class="card">
+          <h3>🔍 Validate Booking at Pickup</h3>
+          <div class="row wrap">
+            <input id="valStudentId" class="input" placeholder="Student ID" style="flex:0 0 200px" />
+            <input id="valCode" class="input" placeholder="Booking Code" style="flex:0 0 200px" />
+            <button id="valBtn" class="primary">Validate</button>
+          </div>
+          <div id="valResult" style="margin-top:16px"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import App from './js/app.js';
+    const bookingsArea = document.getElementById('bookingsArea');
+    const valStudentId = document.getElementById('valStudentId');
+    const valCode = document.getElementById('valCode');
+    const valBtn = document.getElementById('valBtn');
+    const valResult = document.getElementById('valResult');
+
+    const today = new Date().toISOString().slice(0,10);
+
+    function renderBookings(){
+      const bookings = App.getBookingsForDate(today);
+      bookingsArea.innerHTML='';
+      if(bookings.length===0) {
+        bookingsArea.innerHTML='<div class="empty-state"><div class="small">No bookings for today yet.</div></div>';
+        return;
+      }
+      const wrap = document.createElement('div'); wrap.className='table-container';
+      const tbl = document.createElement('table'); tbl.className='table';
+      const thead = document.createElement('thead');
+      const hdr = document.createElement('tr'); hdr.innerHTML='<th>Student</th><th>Menu Item</th><th>Status</th><th>Actions</th>';
+      thead.appendChild(hdr);
+      tbl.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      const data = App.loadData();
+      bookings.forEach(b=>{
+        const tr = document.createElement('tr');
+        const item = (function(){ for(const d in data.menus){ const mi = data.menus[d].find(m=>m.id===b.menuId); if(mi) return mi.name; } return 'Unknown'; })();
+        let statusBadge = 'info';
+        if(b.status==='consumed') statusBadge='success';
+        else if(b.status==='cancelled') statusBadge='danger';
+        else if(b.status==='confirmed') statusBadge='warning';
+        
+        const td1 = document.createElement('td');
+        td1.innerHTML = `<div>${b.studentName}</div><div class="small">${b.studentId}</div>`;
+        const td2 = document.createElement('td'); td2.textContent = item;
+        const td3 = document.createElement('td'); td3.innerHTML = `<span class="badge ${statusBadge}">${b.status}</span>`;
+        const td4 = document.createElement('td');
+        
+        const actionsDiv = document.createElement('div');
+        actionsDiv.style.display='flex'; actionsDiv.style.gap='8px';
+        
+        if(b.status !== 'consumed' && b.status !== 'cancelled'){
+          const btnConfirm = document.createElement('button'); btnConfirm.textContent='✓ Confirm'; btnConfirm.className='ghost';
+          btnConfirm.addEventListener('click', ()=>{ App.updateBookingStatus(b.id, 'confirmed'); renderBookings(); });
+          actionsDiv.appendChild(btnConfirm);
+          
+          const btnConsume = document.createElement('button'); btnConsume.textContent='✓ Mark Served'; btnConsume.className='success';
+          btnConsume.addEventListener('click', ()=>{ if(confirm('Mark as served?')){ App.updateBookingStatus(b.id, 'consumed'); renderBookings(); }});
+          actionsDiv.appendChild(btnConsume);
+          
+          const btnCancel = document.createElement('button'); btnCancel.textContent='✕ Cancel'; btnCancel.className='ghost'; btnCancel.style.color='var(--danger)';
+          btnCancel.addEventListener('click', ()=>{ if(confirm('Cancel booking?')){ App.updateBookingStatus(b.id, 'cancelled'); renderBookings(); }});
+          actionsDiv.appendChild(btnCancel);
+        }
+        
+        td4.appendChild(actionsDiv);
+        tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4);
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      wrap.appendChild(tbl);
+      bookingsArea.appendChild(wrap);
+    }
+
+    valBtn.addEventListener('click', ()=>{
+      const sid = valStudentId.value.trim(); const code = valCode.value.trim();
+      if(!sid||!code) return alert('⚠️ Enter Student ID and Booking Code');
+      const ok = App.validateBookingCode(sid, code);
+      if(ok){
+        valResult.innerHTML = '<div class="card" style="background:var(--success-light); border-color:var(--success)"><div style="font-weight:600">✅ Valid Booking</div><div class="small">Student can collect their meal.</div></div>';
+      } else {
+        valResult.innerHTML = '<div class="card" style="background:var(--danger-light); border-color:var(--danger)"><div style="font-weight:600">❌ Invalid or Used</div><div class="small">Booking not found or already consumed.</div></div>';
+      }
+      valStudentId.value=''; valCode.value='';
+    });
+
+    window.addEventListener('cafeteria:changed', renderBookings);
+    renderBookings();
+  </script>
+</body>
+</html>

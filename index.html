@@ -1,0 +1,220 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard — Cafeteria Portal</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo"></div>
+        <div>
+          <h1>Cafeteria Booking Portal</h1>
+          <div class="small">Real-time dashboard & analytics</div>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="small" style="margin-right:12px">👤 Admin User</span>
+        <button class="ghost">Settings</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <nav>
+          <a href="index.html" class="active">📊 Dashboard</a>
+          <a href="admin.html">🍽️ Menu Management</a>
+          <a href="bookings.html">📋 Bookings</a>
+          <a href="reports.html">📈 Analytics</a>
+        </nav>
+        <div class="footer">
+          <div class="small">© 2025 ANU Cafeteria</div>
+          <div class="small">Version 1.0.0</div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <div class="page-header">
+          <h2>Dashboard Overview</h2>
+          <div class="subtitle">Monitor key metrics and booking trends</div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="label">Today's Bookings</div>
+            <div class="value" id="kpiBookings">—</div>
+            <div class="trend up" id="bookingTrend">↗ +12% from yesterday</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Meals Served</div>
+            <div class="value" id="kpiConsumed">—</div>
+            <div class="trend up" id="consumedTrend">↗ 87% fulfillment</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Active Items</div>
+            <div class="value" id="kpiItems">—</div>
+            <div class="small" style="margin-top:8px">Available today</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Revenue</div>
+            <div class="value" id="kpiRevenue">—</div>
+            <div class="trend up">↗ +8% this week</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col" style="flex:2">
+            <div class="card">
+              <h3>Booking Trends (Last 7 Days)</h3>
+              <div id="chartLine" class="chart-container"></div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card">
+              <h3>Top Menu Items</h3>
+              <div id="chartBar" class="chart-container" style="min-height:280px"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col">
+            <div class="card">
+              <h3>Recent Bookings</h3>
+              <div id="recentTable"></div>
+            </div>
+          </div>
+
+          <div class="col">
+            <div class="card">
+              <h3>Quick Actions</h3>
+              <div style="display:flex; flex-direction:column; gap:12px">
+                <button id="seedBtn" class="primary">🎲 Load Demo Data</button>
+                <button class="ghost" onclick="window.location.href='admin.html'">➕ Add Menu Item</button>
+                <button class="ghost" onclick="window.location.href='bookings.html'">👀 View All Bookings</button>
+                <button id="clearBtn" class="danger">🗑️ Clear All Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <script type="module">
+    import App from './js/app.js';
+    const kBookings = document.getElementById('kpiBookings');
+    const kConsumed = document.getElementById('kpiConsumed');
+    const kItems = document.getElementById('kpiItems');
+    const kRevenue = document.getElementById('kpiRevenue');
+    const recentTable = document.getElementById('recentTable');
+    const seedBtn = document.getElementById('seedBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    let lineChart, barChart;
+
+    function updateKPIs(){
+      const data = App.loadData();
+      const today = new Date().toISOString().slice(0,10);
+      const todays = data.bookings.filter(b=>b.date===today);
+      const served = todays.filter(b=>b.status==='consumed').length;
+      const items = Object.values(data.menus).flat().length;
+      let revenue = 0;
+      for(const b of todays){
+        if(b.status==='consumed'){
+          for(const d in data.menus){
+            const mi = data.menus[d].find(m=>m.id===b.menuId);
+            if(mi){ revenue += mi.price; break; }
+          }
+        }
+      }
+      kBookings.textContent = todays.length;
+      kConsumed.textContent = served;
+      kItems.textContent = items;
+      kRevenue.textContent = 'Rs '+revenue.toFixed(0);
+    }
+
+    function renderRecent(){
+      const data = App.loadData();
+      const rows = data.bookings.slice(-6).reverse();
+      if(rows.length===0){ 
+        recentTable.innerHTML='<div class="empty-state"><div class="small">No bookings yet. Click "Load Demo Data" to populate.</div></div>'; 
+        return; 
+      }
+      const wrap = document.createElement('div'); wrap.className='table-container';
+      const tbl = document.createElement('table'); tbl.className='table';
+      const thead = document.createElement('thead');
+      const hdr = document.createElement('tr'); hdr.innerHTML='<th>Date</th><th>Student</th><th>Menu Item</th><th>Status</th>';
+      thead.appendChild(hdr);
+      tbl.appendChild(thead);
+      const tbody = document.createElement('tbody');
+      for(const r of rows){
+        const tr = document.createElement('tr');
+        const itemName = (function(){ for(const d in data.menus){ const mi = data.menus[d].find(m=>m.id===r.menuId); if(mi) return mi.name;} return '(deleted)'; })();
+        let statusBadge = 'info';
+        if(r.status==='consumed') statusBadge='success';
+        else if(r.status==='cancelled') statusBadge='danger';
+        tr.innerHTML = `<td class="small">${r.date}</td><td><div>${r.studentName}</div><div class="small">${r.studentId}</div></td><td>${itemName}</td><td><span class="badge ${statusBadge}">${r.status}</span></td>`;
+        tbody.appendChild(tr);
+      }
+      tbl.appendChild(tbody);
+      wrap.appendChild(tbl);
+      recentTable.innerHTML=''; recentTable.appendChild(wrap);
+    }
+
+    function renderCharts(){
+      const c = App.chartData();
+      const last7Labels = c.labels.slice(-7);
+      const last7Booked = c.bookedSeries.slice(-7);
+      const last7Consumed = c.consumedSeries.slice(-7);
+      
+      // Line chart with ApexCharts
+      const lineOptions = {
+        series: [{name: 'Booked', data: last7Booked}, {name: 'Consumed', data: last7Consumed}],
+        chart: {type: 'area', height: 280, toolbar: {show: false}, fontFamily: 'Inter, sans-serif'},
+        colors: ['#2563eb', '#10b981'],
+        dataLabels: {enabled: false},
+        stroke: {curve: 'smooth', width: 3},
+        fill: {type: 'gradient', gradient: {opacityFrom: 0.4, opacityTo: 0.1}},
+        xaxis: {categories: last7Labels, labels: {style: {colors: '#64748b', fontSize: '12px'}}},
+        yaxis: {labels: {style: {colors: '#64748b', fontSize: '12px'}}},
+        grid: {borderColor: '#e2e8f0'},
+        legend: {position: 'top', horizontalAlign: 'right', labels: {colors: '#0f172a'}},
+        tooltip: {theme: 'light'}
+      };
+      if(lineChart) lineChart.destroy();
+      lineChart = new ApexCharts(document.querySelector("#chartLine"), lineOptions);
+      lineChart.render();
+
+      // Bar chart
+      const barOptions = {
+        series: [{name: 'Bookings', data: c.topCounts.slice(0,5)}],
+        chart: {type: 'bar', height: 260, toolbar: {show: false}, fontFamily: 'Inter, sans-serif'},
+        colors: ['#2563eb'],
+        plotOptions: {bar: {borderRadius: 8, horizontal: true, distributed: false}},
+        dataLabels: {enabled: false},
+        xaxis: {categories: c.topLabels.slice(0,5), labels: {style: {colors: '#64748b', fontSize: '12px'}}},
+        yaxis: {labels: {style: {colors: '#64748b', fontSize: '12px'}}},
+        grid: {borderColor: '#e2e8f0'},
+        tooltip: {theme: 'light'}
+      };
+      if(barChart) barChart.destroy();
+      barChart = new ApexCharts(document.querySelector("#chartBar"), barOptions);
+      barChart.render();
+    }
+
+    function refreshAll(){ updateKPIs(); renderRecent(); renderCharts(); }
+
+    seedBtn.addEventListener('click', ()=>{ App.seedDemo(); refreshAll(); });
+    clearBtn.addEventListener('click', ()=>{ if(confirm('⚠️ This will delete all data. Continue?')){ App.clearAll(); refreshAll(); }});
+
+    window.addEventListener('cafeteria:changed', refreshAll);
+    refreshAll();
+  </script>
+</body>
+</html>
